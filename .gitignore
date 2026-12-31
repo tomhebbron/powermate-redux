@@ -1,0 +1,26 @@
+# Build products and local captures
+/target/
+/dist/
+*.exe
+*.dll
+*.pdb
+*.log
+*.tsv
+*.user
+.vs/
+
+# Private lab material and per-machine driver backups
+/inspection/
+/Legacy Driver/
+/WinUSB-backup/
+/Original-binding.txt
+/Griffin-driver-findings.md
+/PowerMate-Driver.ps1
+/Restore-*.cmd
+/Restore-*.ps1
+
+# Earlier standalone Explorer prototypes
+/*.cs
+/PowerMate.ico
+/build.ps1
+/test.ps1
