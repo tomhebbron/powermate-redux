@@ -11,7 +11,7 @@ A Windows tray app for the wired Griffin PowerMate. Turn the dial to change volu
 
 Windows screenshots with a connected wired PowerMate · [Day](docs/day.png) · [Night](docs/night.png) · [Live USB monitor](docs/events.png)
 
-**[Download the Rust GPUI preview for Windows x64](https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip)**. Exit the previous app first. Back up `%LOCALAPPDATA%\PowerMateExplorer\desktop.txt` before trying the preview. It reads older profiles and adds a theme field when saving. Restore your backup if reverting. The old HID pointer parking feature is absent in this preview.
+**[Download the Rust GPUI preview for Windows x64](https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.2/powermate-redux-windows-x64.zip)**. Exit the previous app first. Back up `%LOCALAPPDATA%\PowerMateExplorer\desktop.txt` before trying the preview. It reads older profiles and adds a theme field when saving. Restore your backup if reverting. The old HID pointer parking feature is absent in this preview.
 
 ## Get started on Windows 11
 
@@ -49,6 +49,8 @@ Minimize to keep listening. Double-click the tray icon to reopen, or right-click
 
 
 ## Make it yours
+
+On **My dial**, click a gesture or its dot to change the shortcut. Click the blue ring to open Lighting.
 
 Choose **Day**, **Night** or **Follow system** in the footer. The last option follows Windows app colours and is the default. The dial backdrop changes with the controls.
 
