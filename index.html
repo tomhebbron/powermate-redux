@@ -36,8 +36,8 @@ details{border-top:1px solid #28334b;padding:18px 0}summary{cursor:pointer;font-
 <div><small>Wired Griffin PowerMate</small>
 <h1>Put your dial<br>back to work.</h1>
 <p>Turn to change the volume. Press to mute. Give each app its own shortcuts and let the blue ring show the volume level.</p>
-<a class="download" href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>Download for Windows</a>
-<aside>Windows 11 x64 · v0.2.0 preview 1 · ZIP · 8 MB</aside>
+<a class="download" href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.2/powermate-redux-windows-x64.zip"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>Download for Windows</a>
+<aside>Windows 11 x64 · v0.2.0 preview 2 · ZIP · 8 MB</aside>
 </div><img src="dial.png" alt="Silver Griffin PowerMate with its blue ring illuminated">
 </header>
 <section><small>Inside the app</small>
@@ -45,8 +45,8 @@ details{border-top:1px solid #28334b;padding:18px 0}summary{cursor:pointer;font-
 <div role="group" aria-label="Choose screenshot">
 <button aria-pressed="false" data-image="day">Day</button>
 <button aria-pressed="true" data-image="night">Night</button>
-<button aria-pressed="false" data-image="events">Toolbox</button></div></div>
-<p>Choose Day, Night or Follow system. Open Toolbox to inspect each turn and press.</p>
+<button aria-pressed="false" data-image="lighting">Lighting</button><button aria-pressed="false" data-image="events">Toolbox</button></div></div>
+<p>Click a dot in the app to change its shortcut. Click the ring to adjust the light.</p>
 <a id="zoom" href="night.png"><img id="screen" src="night.png" alt="PowerMate Redux in Night mode with six gesture assignments" width="1030" height="700"></a>
 </section>
 <section id="setup"><small>One-time setup</small>
@@ -58,7 +58,7 @@ details{border-top:1px solid #28334b;padding:18px 0}summary{cursor:pointer;font-
 <li><h3>Choose libusbK on the right</h3><p>Use the tiny arrows beside the driver name after the green arrow. The dropdown on the big button changes the installation action.</p>
 <div class="zadig">Current driver <b>➜</b> <span>libusbK　▴ ▾</span></div>
 <p style="margin-top:12px">Click <strong>Replace Driver</strong> or <strong>Install Driver</strong>. Leave WCID and filter options alone. Wait for success, then close Zadig.</p></li>
-<li><h3>Give it a spin</h3><p>Right-click the <a href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip">Redux ZIP</a>, choose <strong>Extract All</strong> and open <strong>PowerMate.exe</strong>. Look for libusbK in the top left. Try <strong>Lighting → Steps</strong>, then return to My dial.</p></li>
+<li><h3>Give it a spin</h3><p>Right-click the <a href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.2/powermate-redux-windows-x64.zip">Redux ZIP</a>, choose <strong>Extract All</strong> and open <strong>PowerMate.exe</strong>. Look for libusbK in the top left. Try <strong>Lighting → Steps</strong>, then return to My dial.</p></li>
 </ol>
 <details><summary>Already using PowerMate Redux?</summary><p>Exit the old app and back up <code style="overflow-wrap:anywhere">%LOCALAPPDATA%\PowerMateExplorer\desktop.txt</code> before upgrading. The preview adds a theme setting. Restore the backup if you switch back.</p></details>
 <details><summary>What if Windows blocks the installation?</summary><p>Keep Windows security settings enabled. This independent preview is unsigned. Stop if Windows blocks the driver or if you cannot verify the device. Avoid separate DLL downloads.</p></details>
@@ -73,7 +73,7 @@ for(const button of buttons)button.onclick=()=>{
  for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
  shot.src=button.dataset.image+'.png';
  document.querySelector('#zoom').href=shot.src;
- shot.alt=button.dataset.image==='events'?'Live USB packet monitor on Windows':'PowerMate Redux in '+button.textContent+' mode with six gesture assignments';
+ shot.alt=button.dataset.image==='events'?'Live USB packet monitor on Windows':button.dataset.image==='lighting'?'Brightness and pulse controls':'PowerMate Redux in '+button.textContent+' mode with six gesture assignments';
 };
 </script>
 </html>
