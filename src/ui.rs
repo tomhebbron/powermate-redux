@@ -158,11 +158,10 @@ impl Desktop {
         };
         let angle = self.total as f32 * std::f32::consts::TAU / 94.;
         let pressed = self.state.pressed != 0;
-        let moving = self.last_action;
-        let knob = div()
+        let mut knob = div()
             .relative()
-            .w(px(378.))
-            .h(px(303.))
+            .w(px(480.))
+            .h(px(384.))
             .flex_none()
             .child(img(dim).absolute().top_0().left_0().size_full())
             .child(
@@ -175,118 +174,132 @@ impl Desktop {
             .child(
                 div()
                     .absolute()
-                    .left(px(185. + 81. * angle.sin()))
-                    .top(px(58. - 37. * angle.cos()))
+                    .left(px(236. + 103. * angle.sin()))
+                    .top(px(76. - 46. * angle.cos()))
                     .size(px(8.))
                     .rounded_full()
                     .bg(paint(0x41516a)),
-            )
-            .child(
-                div()
-                    .id("press")
-                    .absolute()
-                    .left(px(128.))
-                    .top(px(34.))
-                    .w(px(122.))
-                    .h(px(55.))
-                    .rounded_full()
-                    .cursor_pointer()
-                    .flex()
-                    .items_center()
+            );
+        // Pins and cards share their gesture index. The image stays centred as the window grows.
+        for (i, y, len) in [
+            (1, 80., 146.),
+            (0, 80., 146.),
+            (2, 168., 193.),
+            (3, 168., 193.),
+            (5, 256., 126.),
+            (4, 256., 126.),
+        ] {
+            let left = matches!(i, 1 | 2 | 5);
+            let x = if left { len } else { 480. - len };
+            let active = self.last_action == Some(i) || (pressed && i == 2);
+            let tint = if active { BLUE } else { SUB };
+            knob = knob
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(y))
+                        .left(px(if left { 0. } else { x }))
+                        .w(px(len))
+                        .h(px(1.))
+                        .bg(paint(tint))
+                        .opacity(0.65),
+                )
+                .child(
+                    div()
+                        .id(("pin", i))
+                        .absolute()
+                        .top(px(y - 12.))
+                        .left(px(x - 12.))
+                        .size(px(24.))
+                        .rounded_full()
+                        .cursor_pointer()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .hover(|d| d.bg(rgba(0x47b9ff80)))
+                        .child(
+                            div()
+                                .size(px(if active { 16. } else { 11. }))
+                                .rounded_full()
+                                .border_1()
+                                .border_color(rgb(0xffffff))
+                                .bg(paint(if active { BLUE } else { 0x344259 })),
+                        )
+                        .on_click(cx.listener(move |s, _, _, cx| {
+                            s.edit(i);
+                            cx.notify()
+                        })),
+                );
+        }
+        knob.child(
+            div()
+                .id("ring")
+                .absolute()
+                .left(px(142.))
+                .top(px(290.))
+                .w(px(196.))
+                .h(px(45.))
+                .cursor_pointer()
+                .on_click(cx.listener(|s, _, _, cx| {
+                    s.page(Page::Light);
+                    cx.notify()
+                })),
+        )
+    }
+    fn assignments(&self, ids: [usize; 3], cx: &mut Context<Self>) -> Div {
+        let mut stack = col().gap_3().pt(px(42.)).w(px(210.)).flex_none();
+        for i in ids {
+            let action = &self.cfg.profiles[&self.active][i];
+            let active = self.last_action == Some(i) || (i == 2 && self.state.pressed != 0);
+            let name = if action.0 == 0 {
+                "Assign action".to_owned()
+            } else {
+                action.title()
+            };
+            stack = stack.child(
+                col()
+                    .id(("assignment", i))
+                    .gap_0()
+                    .h(px(76.))
                     .justify_center()
-                    .text_color(paint(0x172537))
-                    .text_size(px(14.))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .hover(|d| d.bg(rgba(0xffffff85)))
-                    .child(if pressed { "Pressed" } else { "" })
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.edit(2);
-                        cx.notify()
-                    })),
-            )
-            .child(div().absolute().left(px(11.)).top(px(146.)).child(btn(
-                80,
-                "↶",
-                moving == Some(1),
-                cx,
-                |s| s.edit(1),
-            )))
-            .child(div().absolute().right(px(11.)).top(px(146.)).child(btn(
-                81,
-                "↷",
-                moving == Some(0),
-                cx,
-                |s| s.edit(0),
-            )));
-        col()
-            .w(px(392.))
-            .flex_none()
-            .items_center()
-            .gap_0()
-            .bg(paint(STAGE))
-            .rounded_xl()
-            .py_5()
-            .text_color(paint(INK))
-            .child(
-                row()
-                    .w(px(338.))
-                    .justify_between()
-                    .child(div().text_size(px(15.)).child("Griffin PowerMate"))
-                    .child(div().text_size(px(12.)).text_color(paint(0x8edfff)).child(
-                        if self.state.pressed != 0 {
-                            "PRESSED"
-                        } else {
-                            "USB DIAL"
-                        },
-                    )),
-            )
-            .child(
-                div()
-                    .h(px(310.))
-                    .pt(px(if pressed { 6. } else { 0. }))
-                    .child(knob),
-            )
-            .child(
-                row()
-                    .w(px(334.))
-                    .justify_between()
-                    .child(div().text_color(paint(0xa5b6cc)).child("System volume"))
-                    .child(title(if self.volume < 0 {
-                        "—".into()
-                    } else if self.muted {
-                        "Muted".to_string()
-                    } else {
-                        format!("{}%", self.volume)
-                    })),
-            )
-            .child(
-                div()
-                    .my_3()
-                    .w(px(334.))
-                    .h(px(6.))
-                    .rounded_full()
-                    .bg(paint(0x354158))
+                    .px_4()
+                    .rounded_lg()
+                    .border_1()
+                    .border_color(paint(if active { BLUE } else { LINE }))
+                    .bg(paint(if active { BLUE } else { 0xfffffe }))
+                    .cursor_pointer()
+                    .hover(move |d| d.border_color(paint(BLUE)))
                     .child(
                         div()
-                            .rounded_full()
-                            .h_full()
-                            .w(px(3.34 * self.volume.max(0) as f32))
-                            .bg(paint(if self.muted { 0xffb768 } else { 0x56d6ff })),
-                    ),
-            )
-            .child(
-                row()
-                    .w(px(334.))
-                    .justify_between()
-                    .text_color(paint(0xc2d0df))
-                    .text_size(px(13.))
-                    .child("Light level sent")
+                            .text_size(px(13.))
+                            .text_color(paint(if active { 0xffffff } else { SUB }))
+                            .child(GESTURES[i]),
+                    )
                     .child(
-                        self.led
-                            .map(|v| format!("{v} / 255"))
-                            .unwrap_or_else(|| "—".into()),
-                    ),
-            )
+                        row()
+                            .justify_between()
+                            .text_color(paint(if active {
+                                0xffffff
+                            } else if action.0 == 0 {
+                                SUB
+                            } else {
+                                INK
+                            }))
+                            .child(
+                                div()
+                                    .truncate()
+                                    .font_weight(FontWeight::SEMIBOLD)
+                                    .child(name),
+                            )
+                            .child("›"),
+                    )
+                    .on_click(cx.listener(move |s, _, _, cx| {
+                        s.edit(i);
+                        cx.notify()
+                    })),
+            );
+        }
+        stack
     }
     fn bindings(&self, cx: &mut Context<Self>) -> Div {
         let name = if self.page == Page::Profiles {
@@ -332,23 +345,75 @@ impl Desktop {
         )
     }
     fn dial(&self, cx: &mut Context<Self>) -> Div {
+        let volume = if self.muted {
+            "Muted".into()
+        } else if self.volume < 0 {
+            "Unavailable".into()
+        } else {
+            format!("{}%", self.volume)
+        };
+        let light = self
+            .led
+            .map(|v| format!("{} / 255", v))
+            .unwrap_or_else(|| "—".into());
         col()
+            .items_center()
+            .gap_0()
             .child(
                 row()
-                    .gap_4()
-                    .items_start()
-                    .child(self.device(cx))
-                    .child(self.bindings(cx)),
+                    .w(px(900.))
+                    .justify_between()
+                    .child(row().child(label("Profile")).child(btn(
+                        115,
+                        self.active.clone(),
+                        false,
+                        cx,
+                        |s| s.page(Page::Profiles),
+                    )))
+                    .child(chip(110, "Reverse direction", self.cfg.reverse, cx, |s| {
+                        s.cfg.reverse = !s.cfg.reverse;
+                        s.save()
+                    })),
             )
             .child(
                 row()
+                    .gap_0()
+                    .items_start()
+                    .child(self.assignments([1, 2, 5], cx))
+                    .child(self.device(cx))
+                    .child(self.assignments([0, 3, 4], cx)),
+            )
+            .child(
+                row()
+                    .w(px(900.))
                     .justify_between()
-                    .child(label(
-                        "Select an arrow, the dial centre or an action to remap it.",
-                    ))
-                    .child(btn(115, "Ring lighting  →", false, cx, |s| {
-                        s.page(Page::Light)
-                    })),
+                    .border_t_1()
+                    .border_color(paint(LINE))
+                    .pt_4()
+                    .child(
+                        row().child(label("System volume")).child(volume).child(
+                            div()
+                                .w(px(124.))
+                                .h(px(5.))
+                                .rounded_full()
+                                .bg(paint(LINE))
+                                .child(
+                                    div()
+                                        .rounded_full()
+                                        .h_full()
+                                        .w(px(self.volume.max(0) as f32 * 1.24))
+                                        .bg(paint(BLUE)),
+                                ),
+                        ),
+                    )
+                    .child(label("Select a gesture to change its action"))
+                    .child(btn(
+                        116,
+                        format!("Ring light    {light}    ›"),
+                        false,
+                        cx,
+                        |s| s.page(Page::Light),
+                    )),
             )
     }
     fn profiles(&self, cx: &mut Context<Self>) -> Div {
@@ -415,6 +480,8 @@ impl Desktop {
             ))
         }
         let steady = card()
+            .gap_2()
+            .p_3()
             .flex_1()
             .child(title("Brightness & patterns"))
             .child(label("Use Manual to keep a pattern when you leave."))
@@ -449,6 +516,8 @@ impl Desktop {
             ));
         }
         let pulse = card()
+            .gap_2()
+            .p_3()
             .flex_1()
             .child(title("Hardware pulse"))
             .child(label("Zero is normal. Negative slows the pulse."))
@@ -709,7 +778,7 @@ impl Render for Desktop {
         }
         let connected = !self.backend.is_empty() || self.hid;
         let connection = if !self.backend.is_empty() {
-            self.backend.clone()
+            format!("Connected  ·  {}", self.backend)
         } else if self.hid {
             "Mouse mode · native clicks active".into()
         } else {
@@ -718,13 +787,13 @@ impl Render for Desktop {
         let top = row()
             .flex_none()
             .px_5()
-            .h(px(75.))
+            .h(px(68.))
             .bg(paint(0xfffffe))
             .justify_between()
             .border_b_1()
             .border_color(paint(LINE))
             .child(
-                col().gap_0().child(title("PowerMate")).child(
+                col().gap_0().child(title("PowerMate Redux")).child(
                     div()
                         .text_size(px(12.))
                         .text_color(paint(if connected { 0x067761 } else { SUB }))
@@ -803,7 +872,11 @@ impl Render for Desktop {
         col()
             .size_full()
             .gap_0()
-            .bg(paint(0xf2f5fa))
+            .bg(paint(if self.page == Page::Dial {
+                STAGE
+            } else {
+                0xf2f5fa
+            }))
             .font_family("Segoe UI")
             .text_size(px(15.))
             .text_color(paint(INK))

@@ -21,6 +21,7 @@ fn main() {
     Application::new().run(|cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(1030.), px(700.)), cx);
         let opts = WindowOptions {
+            window_min_size: Some(size(px(960.), px(650.))),
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: Some(TitlebarOptions {
                 title: Some("PowerMate Redux".into()),
