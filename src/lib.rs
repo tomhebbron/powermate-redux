@@ -1,11 +1,8 @@
 //! PowerMate USB decoding, gesture recognition and lighting.
-//! The C ABI uses only fixed-width integers and by-value structs. No borrowed
-//! buffers, heap ownership or OS handles cross the language boundary.
 
 const HOLD_MS: u64 = 600;
 const NONE: i32 = -1;
 
-#[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
 pub struct State {
     pub start_ms: u64,
@@ -13,7 +10,6 @@ pub struct State {
     pub turned: i32,
 }
 
-#[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct Event {
     pub state: State,
@@ -23,21 +19,9 @@ pub struct Event {
     pub action: i32,
 }
 
-#[no_mangle]
-pub extern "C" fn pm_abi() -> u32 {
-    1
-}
-
 /// Windows mouse flags can describe more than one transition in a packet.
 /// A rotation while held consumes the eventual click/hold action.
-#[no_mangle]
-pub extern "C" fn pm_input(
-    mut state: State,
-    flags: i32,
-    raw: i32,
-    reverse: i32,
-    now_ms: u64,
-) -> Event {
+pub fn pm_input(mut state: State, flags: i32, raw: i32, reverse: i32, now_ms: u64) -> Event {
     let delta = if reverse != 0 {
         raw.saturating_neg()
     } else {
@@ -80,14 +64,7 @@ pub extern "C" fn pm_input(
 }
 
 /// The Windows reader validates packet length before passing the first two bytes.
-#[no_mangle]
-pub extern "C" fn pm_usb(
-    state: State,
-    button: u8,
-    rotation: u8,
-    reverse: i32,
-    now_ms: u64,
-) -> Event {
+pub fn pm_usb(state: State, button: u8, rotation: u8, reverse: i32, now_ms: u64) -> Event {
     let flags = match (state.pressed != 0, button & 1 != 0) {
         (false, true) => 1,
         (true, false) => 2,
@@ -96,8 +73,7 @@ pub extern "C" fn pm_usb(
     pm_input(state, flags, i32::from(rotation as i8), reverse, now_ms)
 }
 
-#[no_mangle]
-pub extern "C" fn pm_rate(speed: i32) -> i32 {
+pub fn pm_rate(speed: i32) -> i32 {
     match speed {
         -255..=-1 => -speed << 8,
         0 => 1,
@@ -107,8 +83,7 @@ pub extern "C" fn pm_rate(speed: i32) -> i32 {
 }
 
 /// Eight setup bytes in wire order, or zero for an invalid request.
-#[no_mangle]
-pub extern "C" fn pm_setup(feature: i32, index: i32, table: i32) -> u64 {
+pub fn pm_setup(feature: i32, index: i32, table: i32) -> u64 {
     let max = match feature {
         1 => 255,
         2 | 3 => 1,
@@ -130,13 +105,11 @@ pub extern "C" fn pm_setup(feature: i32, index: i32, table: i32) -> u64 {
     ])
 }
 
-#[no_mangle]
-pub extern "C" fn pm_brightness(percent: i32) -> i32 {
+pub fn pm_brightness(percent: i32) -> i32 {
     (percent.clamp(0, 100) * 255 + 50) / 100
 }
 
-#[no_mangle]
-pub extern "C" fn pm_pattern(id: i32, ms: u64) -> i32 {
+pub fn pm_pattern(id: i32, ms: u64) -> i32 {
     match id {
         0 => {
             (127.5 * (1.0 - (std::f64::consts::TAU * ((ms % 4000) as f64) / 4000.0).cos())).round()

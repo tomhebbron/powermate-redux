@@ -41,6 +41,7 @@ impl Binding {
 pub type Map = [Binding; 6];
 #[derive(Debug, PartialEq)]
 pub struct Settings {
+    pub theme: usize,
     pub mode: usize,
     pub pulse: bool,
     pub enabled: bool,
@@ -51,6 +52,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            theme: 0,
             mode: 0,
             pulse: true,
             enabled: true,
@@ -100,10 +102,11 @@ impl Settings {
     fn parse(text: &str) -> Option<Self> {
         let mut rows = text.trim_start_matches('\u{feff}').lines();
         let f: Vec<_> = rows.next()?.split('\t').collect();
-        if f.len() != 5 {
+        if !(5..=6).contains(&f.len()) {
             return None;
         }
         let mut cfg = Self {
+            theme: f.get(5).unwrap_or(&"0").parse().ok()?,
             mode: f[0].parse().ok()?,
             pulse: flag(f[1])?,
             enabled: flag(f[2])?,
@@ -111,7 +114,7 @@ impl Settings {
             axis: f[4].parse().ok()?,
             profiles: BTreeMap::new(),
         };
-        if cfg.mode >= MODES.len() || cfg.axis > 3 {
+        if cfg.mode >= MODES.len() || cfg.axis > 3 || cfg.theme > 2 {
             return None;
         }
         for line in rows {
@@ -132,8 +135,8 @@ impl Settings {
     }
     fn encode(&self) -> String {
         let mut s = format!(
-            "{}\t{}\t{}\t{}\t{}\n",
-            self.mode, self.pulse, self.enabled, self.reverse, self.axis
+            "{}\t{}\t{}\t{}\t{}\t{}\n",
+            self.mode, self.pulse, self.enabled, self.reverse, self.axis, self.theme
         );
         for (name, map) in &self.profiles {
             s.push_str(name);
@@ -163,6 +166,16 @@ mod tests {
         assert_eq!(s.profile("PAINT.EXE"), "Paint.exe");
         assert_eq!(s.profiles[DEFAULT][1].0, 2);
         assert_eq!(Some(s),Settings::parse(&format!("\u{feff}{}",Settings::parse("0\tTrue\tTrue\tFalse\t0\r\nAll other apps\t1|\t2|\t3|\t0|\t0|\t0|\r\nPaint.exe\t1|\t9|Z, Control\t3|\t0|\t0|\t0|\r\n").unwrap().encode())));
+    }
+    #[test]
+    fn themes_roundtrip() {
+        for theme in 0..3 {
+            let cfg = Settings {
+                theme,
+                ..Default::default()
+            };
+            assert_eq!(Settings::parse(&cfg.encode()), Some(cfg));
+        }
     }
     #[test]
     fn reject_invalid() {

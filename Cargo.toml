@@ -12,8 +12,9 @@ name = "PowerMate"
 path = "src/main.rs"
 
 [target.'cfg(windows)'.dependencies]
+async-channel = "2.5"
 gpui = { version = "0.2.2", default-features = false }
-image = {version="0.25",default-features=false}
+image = {version="0.25",default-features=false, features=["png"]}
 libloading = "0.8"
 winreg = "0.55"
 windows = { version = "0.58", features = ["Win32_Media_Audio_Endpoints", "Win32_System_Com"] }

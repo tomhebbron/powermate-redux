@@ -29,6 +29,9 @@ fn main() {
             ..Default::default()
         };
         cx.open_window(opts, |window, cx| {
+            window
+                .observe_window_appearance(|window, _| window.refresh())
+                .detach();
             cx.new(|cx| {
                 let model = desktop::Desktop::new(cx);
                 window.focus(&model.focus);

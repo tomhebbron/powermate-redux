@@ -2,9 +2,9 @@
 
 ## Boundaries
 
-The Rust library is dependency-free. The C# application keeps the Windows-specific responsibilities, including device discovery, USB handles and I/O, Core Audio, input injection, foreground app selection, tray integration and WinForms.
+The desktop and protocol logic are Rust. The GPUI view receives input through a USB worker. Each report queues a packet and signals a bounded wake channel. The UI drains pending packets together and can redraw before the next volume poll.
 
-The native ABI is version 1. Functions take values and return values. The desktop host owns all buffers, the monotonic clock and the gesture state. The layout of State (16 bytes) and Event (32 bytes) is tested by the Windows suite. If the ABI changes, update both the native version and Core.cs, then ship the pair together.
+Toolbox measures the oldest queued USB report in the batch from completion of the read to the start of GPUI rendering. The value excludes hardware polling and display presentation. Test while the window is visible. The glow models the requested light level. Firmware pulse timing is approximate.
 
 The raw HID path uses Windows mouse flags and an axis selected in the device tab. Direct USB reads endpoint 0x81. On the tested unit a packet is three bytes, button bit 0, signed rotation, and an additional byte retained for diagnostics. The reader requires at least three bytes and keeps the whole payload in the monitor. A release after a held turn cannot trigger a second shortcut.
 
@@ -25,9 +25,9 @@ The software patterns use elapsed time. Firmware pulse settings depend on hardwa
 
 ## Manual checks
 
-1. Start the extracted executable with `--test` to disable actions initially and record a short diagnostic trace beside the executable. Test-mode settings do not persist. Treat the trace as private.
+1. Start the extracted executable with `--test` to disable actions initially. Test-mode settings do not persist. Treat exported logs as private.
 2. Check the device release and packet size. Rotate both ways, press and release, hold for 600 ms, and rotate while held. Check there is no extra click on release.
-3. Try Steps, Stop / Off and a steady brightness. Return Home and check volume tracking. Verify mute pulse and reconnect behaviour.
+3. Try Steps, Stop / Off and a steady brightness. Return to My dial and check volume tracking. Verify mute pulse and reconnect behaviour.
 4. Launch normally. Create a profile for a benign test app. Check active-window switching, default mappings and persistence across restarts. Verify the tray menu and exit before upgrading.
 
-Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `.\Build-Redux.ps1 -Test -Package` before sharing a build. The Windows workflow performs the same checks. A CI pass does not establish compatibility with a particular knob.
+Run `cargo fmt --check`, `cargo clippy --locked --all-targets -- -D warnings` and `.\Build-Redux.ps1 -Test -Package` before sharing a build. Windows CI builds the executable, runs tests and packages the ZIP. A CI pass does not establish compatibility with a particular knob.

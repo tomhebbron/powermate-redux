@@ -10,8 +10,14 @@ try {
     cargo build --release --locked --bin PowerMate --target-dir target
     if ($LASTEXITCODE) { throw 'Rust build failed' }
     if ($Test) {
-        cargo test --release --locked --target-dir target
-        if ($LASTEXITCODE) { throw 'Tests failed' }
+        # These suites are independent of GPUI. Avoid recompiling the graphics
+        # stack with panic unwinding just to run the protocol and profile tests.
+        foreach ($suite in 'lib','settings') {
+            rustc --edition 2021 --test "src/$suite.rs" -o "target/$suite-tests.exe"
+            if ($LASTEXITCODE) { throw "Cannot compile $suite tests" }
+            & ".\target\$suite-tests.exe"
+            if ($LASTEXITCODE) { throw "$suite tests failed" }
+        }
     }
     $null=New-Item -ItemType Directory -Force dist\gpui
     Copy-Item target\release\PowerMate.exe dist\gpui\PowerMate.exe -Force

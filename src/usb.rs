@@ -20,7 +20,7 @@ pub enum Update {
         details: String,
         layout: String,
     },
-    Data(Vec<u8>),
+    Data(Vec<u8>, std::time::Instant),
     Led(i32),
     Problem(String),
     Offline(String),
@@ -31,7 +31,7 @@ pub struct Transport {
     out: Sender<u64>,
 }
 impl Transport {
-    pub fn new() -> Self {
+    pub fn new(wake: async_channel::Sender<()>) -> Self {
         let (tx, events) = mpsc::channel();
         let (out, commands) = mpsc::channel();
         thread::spawn(move || loop {
@@ -70,7 +70,9 @@ impl Transport {
                         }
                         match d.read() {
                             Ok(Some(packet)) => {
-                                if tx.send(Update::Data(packet)).is_err() {
+                                let sent = tx.send(Update::Data(packet, std::time::Instant::now()));
+                                let _ = wake.try_send(());
+                                if sent.is_err() {
                                     return;
                                 }
                             }

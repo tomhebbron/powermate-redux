@@ -28,6 +28,8 @@ pub enum Popup {
     Remove,
 }
 pub struct Desktop {
+    pub pending_input: Option<Instant>,
+    pub render_delay: Option<Duration>,
     pub breathe_at: Instant,
     pub cfg: Settings,
     pub page: Page,
@@ -83,11 +85,20 @@ impl Desktop {
             cfg.enabled = false
         }
         let now = Instant::now();
+        let (wake, ready) = async_channel::bounded(1);
+        cx.spawn(async move |this, cx| {
+            while ready.recv().await.is_ok() {
+                if this.update(cx, |app, cx| app.tick(cx, false)).is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         cx.spawn(async move |this, cx| loop {
             cx.background_executor()
-                .timer(Duration::from_millis(8))
+                .timer(Duration::from_millis(25))
                 .await;
-            if this.update(cx, |app, cx| app.tick(cx)).is_err() {
+            if this.update(cx, |app, cx| app.tick(cx, true)).is_err() {
                 break;
             }
         })
@@ -121,13 +132,15 @@ impl Desktop {
             awake: false,
             total: 0,
             count: 0,
+            pending_input: None,
+            render_delay: None,
             state: State::default(),
             last_action: None,
             last_at: now,
             rows: VecDeque::new(),
             frozen: None,
             test,
-            usb: Transport::new(),
+            usb: Transport::new(wake),
             tray: Tray::new(),
             meter: Meter::new(),
             epoch: now,
@@ -157,6 +170,7 @@ impl Desktop {
         }
     }
     pub fn resume(&mut self) {
+        self.awake = false;
         self.pattern = None;
         self.follow = false;
         self.auto = true;
@@ -267,7 +281,7 @@ impl Desktop {
             Err(e) => e.to_string(),
         }
     }
-    fn tick(&mut self, cx: &mut Context<Self>) {
+    fn tick(&mut self, cx: &mut Context<Self>, periodic: bool) {
         let mut redraw = false;
         while let Ok(event) = self.tray.receiver.try_recv() {
             redraw = true;
@@ -337,7 +351,8 @@ impl Desktop {
                     self.follow = false
                 }
                 Update::Led(n) => self.led = Some(n),
-                Update::Data(packet) => {
+                Update::Data(packet, received) => {
+                    self.pending_input.get_or_insert(received);
                     let e = pm_usb(
                         self.state,
                         packet[0],
@@ -356,13 +371,13 @@ impl Desktop {
                 }
             }
         }
-        if let Some(id) = self.pattern {
+        if let Some(id) = self.pattern.filter(|_| periodic) {
             let value = pm_pattern(id, self.last_pattern.elapsed().as_millis() as u64);
             if self.led != Some(value) {
                 self.usb.light(1, value, 0)
             }
         }
-        if self.last_poll.elapsed() >= Duration::from_millis(75) {
+        if periodic && self.last_poll.elapsed() >= Duration::from_millis(75) {
             self.last_poll = Instant::now();
             let (vol, m) = self.meter.read().unwrap_or((-1, false));
             let name = platform::foreground();

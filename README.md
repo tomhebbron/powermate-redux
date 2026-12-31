@@ -12,11 +12,11 @@ A Windows tray app for the wired Griffin PowerMate. Turn the dial to change volu
 
 [**Download PowerMate Redux for Windows x64**](https://github.com/tomhebbron/powermate-redux/releases/latest/download/powermate-redux-windows-x64.zip) · [Release notes](https://github.com/tomhebbron/powermate-redux/releases/latest)
 
-Right-click the ZIP, choose **Extract All**, and keep the extracted folder somewhere permanent. Keep **PowerMate.exe** and **powermate_core.dll** together. The app is unsigned and uses .NET Framework 4.8, included with Windows 11. You can [build from source](#build-and-test) instead.
+Right-click the ZIP, choose **Extract All**, and keep the extracted folder somewhere permanent. The GPUI preview on this branch builds a single unsigned **PowerMate.exe**. The stable 0.1 download still requires its accompanying DLL. You can [build from source](#build-and-test) instead.
 
 ### 2. Check the driver
 
-Plug in the knob and close other PowerMate utilities. If you already have libusbK, skip to step 3. Unsure? Open PowerMate.exe and check **Toolbox → Device & firmware**. Close the app before changing drivers.
+Plug in the knob and close other PowerMate utilities. If you already have libusbK, skip to step 3. Unsure? Open PowerMate.exe and check **Toolbox → USB & firmware**. Close the app before changing drivers.
 
 | You see | What to do |
 | --- | --- |
@@ -34,16 +34,18 @@ Plug in the knob and close other PowerMate utilities. If you already have libusb
 
 ### 3. Try it
 
-Open **PowerMate.exe** normally. Turn the knob to change volume and press to mute. To test the blue ring without changing the sound, choose **Toolbox → Lighting → Steps**. For constant maximum light, return to **Home → Ring light → Steady • full brightness**.
+Open **PowerMate.exe** normally. Turn the knob to change volume and press to mute. To test the blue ring without changing the sound, choose **Lighting → Steps**. For constant maximum light, return to **Lighting → Full brightness**.
 
 Minimize to keep listening. Double-click the tray icon to reopen, or right-click to pause or exit. Closing the main window exits the app.
 
 
 ## Make it yours
 
-**Home** lets you pause actions, choose a ring mode and opt into starting in the tray at sign-in. Turn off sign-in startup before moving or deleting the app. Settings live under `%LOCALAPPDATA%\PowerMateExplorer`. Profiles are stored in `desktop.txt`. Startup uses the current user's Run entry named PowerMate Desktop.
+Choose **Day**, **Night** or **Follow system** in the footer. The last option follows Windows app colours and is the default. The dial backdrop changes with the controls.
 
-For a constant maximum, choose **Ring light → Steady • full brightness**. Follow volume maps 28% to 71/255. Toolbox → Full sends 255 but returning Home restores the selected mode. The last brightness sent is a command value, not a light measurement.
+**My dial** lets you pause actions and opt into starting in the tray at sign-in. Turn off sign-in startup before moving or deleting the app. Settings live under `%LOCALAPPDATA%\PowerMateExplorer`. Profiles are stored in `desktop.txt`. Startup uses the current user's Run entry named PowerMate Desktop.
+
+For a constant maximum, choose **Lighting → Full brightness**. Follow volume maps 28% to 71/255. Lighting → Full sends 255 but returning to My dial restores the selected mode. The last brightness sent is a command value, not a light measurement.
 
 **Profiles** → **Add app** lists running windowed apps and lets you browse for an executable. Profiles match executable filenames. A new profile copies the default bindings and then changes independently. Select Custom shortcut and press a key combination. Changes save automatically.
 
@@ -56,23 +58,23 @@ For a constant maximum, choose **Ring light → Steady • full brightness**. Fo
 
 Turning while pressed consumes the click or hold. Each packet with movement triggers one action. A packet can contain several counts. Windows can block simulated keys sent to elevated applications.
 
-**Toolbox** pauses automatic lighting while you inspect USB packets, export the last 2,000 events, test lighting or read descriptors. Return Home to restore volume lighting. Select **Use Toolbox settings** on Home to keep a manual pattern going. The two LEDs share one brightness command. Left and right presets refer to rotation direction. No firmware is flashed.
+**Toolbox** displays raw events, TSV export and USB descriptors. **Lighting** has manual patterns and direction presets. Select **Manual** to keep manual lighting when returning to My dial. The two LEDs share one brightness command. Left and right presets refer to rotation direction. No firmware is flashed.
 
 ## Build and test
 
-Use Windows x64, [stable Rust](https://rustup.rs/) and the .NET Framework x64 C# compiler. The default MSVC Rust toolchain needs Visual Studio C++ Build Tools and a Windows SDK. The x64 GNU Rust toolchain is also supported. No NuGet packages or external Rust crates are required.
+Use Windows x64, [stable Rust](https://rustup.rs/) with the MSVC toolchain, Visual Studio C++ Build Tools and the Windows SDK with fxc.exe. Cargo downloads the locked dependencies on first build.
 
 ```powershell
-git clone https://github.com/tomhebbron/powermate-redux.git
+git clone --branch gpui https://github.com/tomhebbron/powermate-redux.git
 cd powermate-redux
 .\Build-Redux.ps1 -Test -Package
-.\dist\PowerMate.exe
+.\dist\gpui\PowerMate.exe
 ```
 
-Close the app before rebuilding. The script writes the app and a portable ZIP to `dist`. Omit `-Package` for local development. Tests use simulated packets and a temporary settings folder. They do not send keystrokes or require hardware.
+Close the app before rebuilding. The script writes the app and a portable ZIP to `dist`. Omit `-Package` for local development. Tests use simulated packets. They do not send keystrokes or require hardware.
 
 - [Rust core](src/lib.rs) handles report decoding, gestures, pulse encoding, brightness and patterns. Run `cargo test --locked` separately on any supported Rust host.
-- [Windows shell](src/windows) uses WinForms, Core Audio, Raw Input and direct USB access. [Core.cs](src/windows/Core.cs) defines the versioned native boundary. Keep the executable and DLL from the same build.
-- [Integration tests](tests/DesktopTests.cs) exercise the compiled DLL through the actual Windows code. [Architecture and hardware checks](docs/development.md) cover packet details and manual verification.
+- [GPUI desktop](src/ui.rs) uses cached dial layers and responds to turns and presses. The layout takes inspiration from [OpenLogi](https://gpui-kit.com/apps/openlogi/).
+- [Architecture and hardware checks](docs/development.md) cover packet details and manual verification.
 
 Independent project, unaffiliated with Griffin Technology. No proprietary Griffin software, USB drivers or firmware are distributed here.

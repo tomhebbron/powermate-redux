@@ -9,7 +9,7 @@ const INK: u32 = 0x182335;
 const SUB: u32 = 0x53657c;
 const BLUE: u32 = 0x175fcb;
 const LINE: u32 = 0xdde3ec;
-const STAGE: u32 = 0x141b27;
+const STAGE: u32 = 0x0c1220;
 fn row() -> Div {
     div().flex().flex_row().items_center().gap_2()
 }
@@ -18,16 +18,16 @@ fn col() -> Div {
 }
 fn card() -> Div {
     col()
-        .bg(rgb(0xffffff))
+        .bg(paint(0xfffffe))
         .border_1()
-        .border_color(rgb(LINE))
+        .border_color(paint(LINE))
         .rounded_xl()
         .p_5()
 }
 fn label(s: impl Into<SharedString>) -> Div {
     div()
         .text_size(px(13.))
-        .text_color(rgb(SUB))
+        .text_color(paint(SUB))
         .child(s.into())
 }
 fn title(s: impl Into<SharedString>) -> Div {
@@ -54,9 +54,9 @@ fn btn(
         .rounded_md()
         .text_size(px(13.))
         .font_weight(FontWeight::MEDIUM)
-        .bg(rgb(if on { BLUE } else { 0xeef2f8 }))
-        .text_color(rgb(if on { 0xffffff } else { INK }))
-        .hover(move |d| d.bg(rgb(if on { 0x124fa9 } else { 0xdbe6f7 })))
+        .bg(paint(if on { BLUE } else { 0xeef2f8 }))
+        .text_color(paint(if on { 0xffffff } else { INK }))
+        .hover(move |d| d.bg(paint(if on { 0x124fa9 } else { 0xdbe6f7 })))
         .child(text.into())
         .on_click(cx.listener(move |this, _, _, cx| {
             f(this);
@@ -78,12 +78,64 @@ fn chip(
         action,
     )
 }
-fn layer(data: &[u8]) -> Arc<RenderImage> {
-    let image = image::RgbaImage::from_raw(800, 640, data.to_vec()).unwrap();
-    Arc::new(RenderImage::new(vec![image::Frame::new(image)]))
+fn dial_layers(day: bool) -> [Arc<RenderImage>; 2] {
+    let mut lit = image::load_from_memory(if day {
+        include_bytes!("day.png")
+    } else {
+        include_bytes!("powermate.png")
+    })
+    .expect("embedded dial")
+    .into_rgba8();
+    // GPUI expects BGRA. Separate saturated LED spill from neutral metal once.
+    for p in lit.pixels_mut() {
+        p.0.swap(0, 2);
+    }
+    let mut dim = lit.clone();
+    for p in dim.pixels_mut() {
+        let [b, g, r, _] = p.0;
+        let mix = ((b as f32 - r as f32 - 17.) / 45.).clamp(0., 1.);
+        let base = if day {
+            r as f32 * 0.84 + g as f32 * 0.08 + 12.
+        } else {
+            10. + r as f32 * 0.42 + g as f32 * 0.16
+        };
+        for (c, off) in p.0.iter_mut().zip([base + 15., base + 6., base]) {
+            *c = (*c as f32 * (1. - mix) + off * mix) as u8;
+        }
+    }
+    [dim, lit].map(|im| Arc::new(RenderImage::new(vec![image::Frame::new(im)])))
 }
 thread_local! {
- static LAYERS:[Arc<RenderImage>;2]=[layer(include_bytes!(concat!(env!("OUT_DIR"),"/dim"))),layer(include_bytes!(concat!(env!("OUT_DIR"),"/lit")))];
+static LAYERS:[[Arc<RenderImage>;2];2]=[dial_layers(true),dial_layers(false)];
+static DARK: std::cell::Cell<bool>=const {std::cell::Cell::new(false)};
+}
+fn paint(color: u32) -> Rgba {
+    let c = if DARK.get() {
+        match color {
+            INK => 0xeaf1fc,
+            SUB => 0xadc0d6,
+            LINE => 0x303e51,
+            0xfffffe => 0x182231,
+            0xf2f5fa => 0x101724,
+            0xeef2f8 => 0x253349,
+            0xdbe6f7 => 0x374c69,
+            0x067761 => 0x61e7bf,
+            BLUE => 0x2064c9,
+            other => other,
+        }
+    } else {
+        match color {
+            STAGE => 0xeff3f8,
+            0xfffffe => 0xffffff,
+            0x8edfff | 0x56d6ff => 0x006cc4,
+            0xa5b6cc | 0xc2d0df => SUB,
+            0x354158 => 0xd4dfed,
+            0xffb768 => 0xad5507,
+            0xc2e3f5 => INK,
+            other => other,
+        }
+    };
+    gpui::rgb(c)
 }
 impl Desktop {
     fn edit(&mut self, index: usize) {
@@ -93,7 +145,10 @@ impl Desktop {
         self.popup = Popup::Actions(index)
     }
     fn device(&self, cx: &mut Context<Self>) -> Div {
-        let (dim, lit) = LAYERS.with(|l| (l[0].clone(), l[1].clone()));
+        let (dim, lit) = LAYERS.with(|layers| {
+            let l = &layers[DARK.get() as usize];
+            (l[0].clone(), l[1].clone())
+        });
         let pulse = self.awake || (self.cfg.mode == 0 && self.cfg.pulse && self.muted);
         let power = self.led.unwrap_or(0) as f32 / 255.;
         let glow = if pulse {
@@ -120,18 +175,18 @@ impl Desktop {
             .child(
                 div()
                     .absolute()
-                    .left(px(185. + 96. * angle.sin()))
-                    .top(px(104. - 43. * angle.cos()))
+                    .left(px(185. + 81. * angle.sin()))
+                    .top(px(58. - 37. * angle.cos()))
                     .size(px(8.))
                     .rounded_full()
-                    .bg(rgb(0x41516a)),
+                    .bg(paint(0x41516a)),
             )
             .child(
                 div()
                     .id("press")
                     .absolute()
                     .left(px(128.))
-                    .top(px(81.))
+                    .top(px(34.))
                     .w(px(122.))
                     .h(px(55.))
                     .rounded_full()
@@ -139,11 +194,11 @@ impl Desktop {
                     .flex()
                     .items_center()
                     .justify_center()
-                    .text_color(rgb(0x172537))
+                    .text_color(paint(0x172537))
                     .text_size(px(14.))
                     .font_weight(FontWeight::SEMIBOLD)
                     .hover(|d| d.bg(rgba(0xffffff85)))
-                    .child(if pressed { "Pressed" } else { "Press" })
+                    .child(if pressed { "Pressed" } else { "" })
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.edit(2);
                         cx.notify()
@@ -168,16 +223,16 @@ impl Desktop {
             .flex_none()
             .items_center()
             .gap_0()
-            .bg(rgb(STAGE))
+            .bg(paint(STAGE))
             .rounded_xl()
             .py_5()
-            .text_color(rgb(0xffffff))
+            .text_color(paint(INK))
             .child(
                 row()
                     .w(px(338.))
                     .justify_between()
                     .child(div().text_size(px(15.)).child("Griffin PowerMate"))
-                    .child(div().text_size(px(12.)).text_color(rgb(0x8edfff)).child(
+                    .child(div().text_size(px(12.)).text_color(paint(0x8edfff)).child(
                         if self.state.pressed != 0 {
                             "PRESSED"
                         } else {
@@ -195,7 +250,7 @@ impl Desktop {
                 row()
                     .w(px(334.))
                     .justify_between()
-                    .child(div().text_color(rgb(0xa5b6cc)).child("System volume"))
+                    .child(div().text_color(paint(0xa5b6cc)).child("System volume"))
                     .child(title(if self.volume < 0 {
                         "—".into()
                     } else if self.muted {
@@ -210,20 +265,20 @@ impl Desktop {
                     .w(px(334.))
                     .h(px(6.))
                     .rounded_full()
-                    .bg(rgb(0x354158))
+                    .bg(paint(0x354158))
                     .child(
                         div()
                             .rounded_full()
                             .h_full()
                             .w(px(3.34 * self.volume.max(0) as f32))
-                            .bg(rgb(if self.muted { 0xffb768 } else { 0x56d6ff })),
+                            .bg(paint(if self.muted { 0xffb768 } else { 0x56d6ff })),
                     ),
             )
             .child(
                 row()
                     .w(px(334.))
                     .justify_between()
-                    .text_color(rgb(0xc2d0df))
+                    .text_color(paint(0xc2d0df))
                     .text_size(px(13.))
                     .child("Light level sent")
                     .child(
@@ -256,7 +311,7 @@ impl Desktop {
                     .h(px(47.))
                     .justify_between()
                     .border_b_1()
-                    .border_color(rgb(LINE))
+                    .border_color(paint(LINE))
                     .child(GESTURES[i])
                     .child(btn(
                         100 + i,
@@ -503,9 +558,9 @@ impl Desktop {
             .clone()
             .unwrap_or_else(|| self.rows.iter().rev().take(80).cloned().collect());
         let mut log = col()
-            .bg(rgb(STAGE))
+            .bg(paint(STAGE))
             .rounded_lg()
-            .text_color(rgb(0xc2e3f5))
+            .text_color(paint(0xc2e3f5))
             .font_family("Consolas")
             .text_size(px(13.))
             .p_4()
@@ -554,6 +609,13 @@ impl Desktop {
                             .child(btn(305, "Export TSV", false, cx, |s| s.export())),
                     ),
             )
+            .child(div().text_sm().child(match self.render_delay {
+                Some(delay) => format!(
+                    "USB to render start   {:.1} ms",
+                    delay.as_secs_f64() * 1000.0
+                ),
+                None => "USB to render start   —".to_string(),
+            }))
             .child(log)
     }
     fn picker(&self, cx: &mut Context<Self>) -> Div {
@@ -615,7 +677,18 @@ impl Desktop {
     }
 }
 impl Render for Desktop {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(received) = self.pending_input.take() {
+            self.render_delay = Some(received.elapsed());
+        }
+        DARK.set(match self.cfg.theme {
+            1 => false,
+            2 => true,
+            _ => matches!(
+                window.appearance(),
+                WindowAppearance::Dark | WindowAppearance::VibrantDark
+            ),
+        });
         let mut nav = row();
         for (i, (page, text)) in [
             (Page::Dial, "My dial"),
@@ -646,15 +719,15 @@ impl Render for Desktop {
             .flex_none()
             .px_5()
             .h(px(75.))
-            .bg(rgb(0xffffff))
+            .bg(paint(0xfffffe))
             .justify_between()
             .border_b_1()
-            .border_color(rgb(LINE))
+            .border_color(paint(LINE))
             .child(
                 col().gap_0().child(title("PowerMate")).child(
                     div()
                         .text_size(px(12.))
-                        .text_color(rgb(if connected { 0x067761 } else { SUB }))
+                        .text_color(paint(if connected { 0x067761 } else { SUB }))
                         .child(format!("●  {connection}")),
                 ),
             )
@@ -689,8 +762,8 @@ impl Render for Desktop {
             .h(px(56.))
             .justify_between()
             .border_t_1()
-            .border_color(rgb(LINE))
-            .bg(rgb(0xffffff));
+            .border_color(paint(LINE))
+            .bg(paint(0xfffffe));
         if self.notice.is_empty() {
             bottom =
                 bottom
@@ -700,6 +773,19 @@ impl Render for Desktop {
                             Err(e) => s.notice = e.to_string(),
                         }
                     }))
+                    .child(
+                        row().children(
+                            ["Follow system", "Day", "Night"]
+                                .into_iter()
+                                .enumerate()
+                                .map(|(i, name)| {
+                                    btn(400 + i, name, self.cfg.theme == i, cx, move |s| {
+                                        s.cfg.theme = i;
+                                        s.save()
+                                    })
+                                }),
+                        ),
+                    )
                     .child(label(if self.test {
                         "Test mode · changes are temporary"
                     } else {
@@ -717,10 +803,10 @@ impl Render for Desktop {
         col()
             .size_full()
             .gap_0()
-            .bg(rgb(0xf2f5fa))
+            .bg(paint(0xf2f5fa))
             .font_family("Segoe UI")
             .text_size(px(15.))
-            .text_color(rgb(INK))
+            .text_color(paint(INK))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))
             .child(top)

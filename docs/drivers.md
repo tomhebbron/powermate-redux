@@ -10,7 +10,7 @@ For the wired USB model 077D:0410 only. The app does not install or change drive
 
 ## Why Rust still needs a driver
 
-Rust decodes the reports and prepares commands. The Windows app calls the driver to exchange them with the USB device. The bundled powermate_core.dll contains the Rust code. It cannot replace libusbK.sys or the system libusbK.dll supplied by the driver installation. Do not copy DLLs from download sites. The tested setup used Windows 11 x64, release 1.09 and libusbK 3.1.0.0.
+Rust decodes the reports and prepares commands. The Windows app calls the driver to exchange them with the USB device. The single GPUI executable cannot replace libusbK.sys or the system libusbK.dll supplied by the driver installation. Do not copy DLLs from download sites. The tested setup used Windows 11 x64, release 1.09 and libusbK 3.1.0.0.
 
 ## Before changing drivers
 
