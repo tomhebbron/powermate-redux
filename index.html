@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PowerMate Redux — Griffin PowerMate for Windows</title>
+<meta name="description" content="Use your wired Griffin PowerMate on Windows 11. Download PowerMate Redux and set up volume, shortcuts and the blue ring.">
+<style>
+*{box-sizing:border-box}html{background:#0c1220;color:#f4f8ff;font:17px/1.55 system-ui,sans-serif;scroll-padding-top:20px}
+body,h1,h2,h3,p{margin:0}main,nav,footer{width:min(1100px,90%);margin:auto}
+nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+nav{height:86px;border-bottom:1px solid #263146;font-size:15px}nav b{font-size:19px;letter-spacing:-.7px}
+nav b:before{content:"";display:inline-block;width:16px;height:16px;border:3px solid #58deff;border-radius:50%;box-shadow:0 0 14px #067efa;vertical-align:-4px;margin-right:12px}
+a{color:#78dcff;text-underline-offset:4px}a:hover{color:white}
+header{display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:75px 0}
+header img{width:112%;margin-left:-6%;mask-image:radial-gradient(ellipse closest-side,#000 86%,transparent 100%)}
+small{color:#75dbff;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+h1,h2{letter-spacing:-.055em;line-height:1.04;margin:14px 0 22px}h1{font-size:clamp(52px,6.1vw,82px)}h2{font-size:clamp(34px,4vw,50px)}
+p,footer,details{color:#b7c5dc}header p{max-width:465px;font-size:19px}
+.download{display:inline-flex;gap:12px;align-items:center;background:#61deff;color:#041629;font-weight:700;border-radius:10px;text-decoration:none;padding:15px 22px;margin:30px 0 10px}
+.download:hover{background:#a4edff;color:#081831}aside{font-size:14px;color:#9aaecb}
+section{border-top:1px solid #263146;padding:60px 0 72px}
+button{font:inherit;font-size:15px;color:#c1cee4;background:#1c2940;border:none;border-radius:8px;cursor:pointer;padding:10px 16px}
+button[aria-pressed=true]{background:#cef3ff;color:#0d2340}
+#screen{display:block;width:100%;height:auto;margin-top:24px;border-radius:14px;box-shadow:0 22px 60px #02071166}
+ol{list-style:none;padding:0;counter-reset:step;max-width:850px}li{position:relative;padding:20px 0 20px 65px;counter-increment:step}
+li:before{content:counter(step);position:absolute;left:0;border-radius:50%;background:#192d47;color:#78dcff;width:42px;line-height:42px;text-align:center;font-weight:bold}
+h3{margin-bottom:6px;letter-spacing:-.03em}strong,summary{color:white}code{color:#7ce5ff;font-weight:bold}
+.zadig{display:inline-flex;align-items:center;background:#e7ecf5;color:#102139;padding:12px 18px;border-radius:7px;gap:14px;margin:15px 0 0;font-size:15px}
+.zadig b{color:#007c53}.zadig span{border:1px solid #92a9c7;background:white;padding:3px 9px}
+details{border-top:1px solid #28334b;padding:18px 0}summary{cursor:pointer;font-weight:600}details p{margin-top:12px}footer{font-size:14px;padding:24px 0 44px;border-top:1px solid #263146}
+@media(max-width:760px){header{grid-template-columns:1fr;padding:32px 0;text-align:center}header img{grid-row:1;width:75%;margin:auto}header p{margin:auto}nav b{font-size:16px}nav{height:68px}section{padding:36px 0}li{padding-left:48px}li:before{width:34px;line-height:34px}button{padding:9px 12px}.zadig{padding:9px;gap:6px}#screen{border-radius:6px}}
+</style>
+<nav><b>PowerMate Redux</b><a href="#setup">Driver guide ↓</a></nav>
+<main>
+<header>
+<div><small>Wired Griffin PowerMate</small>
+<h1>Put your dial<br>back to work.</h1>
+<p>Turn to change the volume. Press to mute. Give each app its own shortcuts and let the blue ring show the volume level.</p>
+<a class="download" href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>Download for Windows</a>
+<aside>Windows 11 x64 · v0.2.0 preview 1 · ZIP · 8 MB</aside>
+</div><img src="dial.png" alt="Silver Griffin PowerMate with its blue ring illuminated">
+</header>
+<section><small>Inside the app</small>
+<div class="row"><h2>See it in action.</h2>
+<div role="group" aria-label="Choose screenshot">
+<button aria-pressed="false" data-image="day">Day</button>
+<button aria-pressed="true" data-image="night">Night</button>
+<button aria-pressed="false" data-image="events">Toolbox</button></div></div>
+<p>Choose Day, Night or Follow system. Open Toolbox to inspect each turn and press.</p>
+<a id="zoom" href="night.png"><img id="screen" src="night.png" alt="PowerMate Redux in Night mode with six gesture assignments" width="1030" height="700"></a>
+</section>
+<section id="setup"><small>One-time setup</small>
+<h2>Get the blue ring working.</h2>
+<p>Use <strong>libusbK</strong> for the dial and lighting. If Redux already shows libusbK, skip to step 4.</p>
+<ol>
+<li><h3>Plug in the wired PowerMate</h3><p>Keep a separate mouse connected. Quit PowerMate apps, including tray icons. In Device Manager, note the current driver and USB port so you can switch back. This guide excludes the Bluetooth model.</p></li>
+<li><h3>Find the dial in Zadig</h3><p><a href="https://zadig.akeo.ie/">Download Zadig</a> and run it as administrator. Choose <strong>Options → List All Devices</strong>, then select Griffin PowerMate. Check that USB ID reads <code>077D 0410</code>. <strong>Stop if either number differs.</strong></p></li>
+<li><h3>Choose libusbK on the right</h3><p>Use the tiny arrows beside the driver name after the green arrow. The dropdown on the big button changes the installation action.</p>
+<div class="zadig">Current driver <b>➜</b> <span>libusbK　▴ ▾</span></div>
+<p style="margin-top:12px">Click <strong>Replace Driver</strong> or <strong>Install Driver</strong>. Leave WCID and filter options alone. Wait for success, then close Zadig.</p></li>
+<li><h3>Give it a spin</h3><p>Right-click the <a href="https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip">Redux ZIP</a>, choose <strong>Extract All</strong> and open <strong>PowerMate.exe</strong>. Look for libusbK in the top left. Try <strong>Lighting → Steps</strong>, then return to My dial.</p></li>
+</ol>
+<details><summary>Already using PowerMate Redux?</summary><p>Exit the old app and back up <code style="overflow-wrap:anywhere">%LOCALAPPDATA%\PowerMateExplorer\desktop.txt</code> before upgrading. The preview adds a theme setting. Restore the backup if you switch back.</p></details>
+<details><summary>What if Windows blocks the installation?</summary><p>Keep Windows security settings enabled. This independent preview is unsigned. Stop if Windows blocks the driver or if you cannot verify the device. Avoid separate DLL downloads.</p></details>
+<details><summary>How do I restore the original driver?</summary><p>Quit Redux. Reconnect to the same USB port. In Device Manager verify <code>077D 0410</code> again, then open Properties → Driver → Roll Back Driver. If unavailable, use Update driver → Browse my computer → Let me pick and choose the previous compatible driver. For the original mouse behaviour choose USB Input Device if offered.</p></details>
+</section>
+</main>
+<footer>Independent project. Unaffiliated with Griffin Technology.<a href="https://github.com/tomhebbron/powermate-redux/tree/gpui">Source on GitHub ↗</a></footer>
+<script>
+const buttons=document.querySelectorAll('button[data-image]');
+const shot=document.querySelector('#screen');
+for(const button of buttons)button.onclick=()=>{
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b===button));
+ shot.src=button.dataset.image+'.png';
+ document.querySelector('#zoom').href=shot.src;
+ shot.alt=button.dataset.image==='events'?'Live USB packet monitor on Windows':'PowerMate Redux in '+button.textContent+' mode with six gesture assignments';
+};
+</script>
+</html>
