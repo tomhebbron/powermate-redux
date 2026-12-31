@@ -26,7 +26,7 @@ try {
         if ($LASTEXITCODE) { throw 'Desktop tests failed' }
     }
     if ($Package) {
-        Compress-Archive -Path dist\PowerMate.exe,dist\powermate_core.dll,README.md,docs\drivers.md -DestinationPath dist\powermate-redux-windows-x64.zip -Force
+        Compress-Archive -Path dist\PowerMate.exe,dist\powermate_core.dll,README.md,docs -DestinationPath dist\powermate-redux-windows-x64.zip -Force
     }
     Write-Host 'Ready: dist\PowerMate.exe'
 } finally { Pop-Location }

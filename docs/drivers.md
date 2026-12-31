@@ -8,6 +8,10 @@ For the wired USB model 077D:0410 only. The app does not install or change drive
 | WinUSB | Direct packets without the mouse behaviour. LED requests can succeed while the ring stays dim. |
 | libusbK | Direct packets and working LED brightness and patterns on the tested unit. Requires the x64 libusbK runtime supplied with the driver. |
 
+## Why Rust still needs a driver
+
+Rust decodes the reports and prepares commands. The Windows app calls the driver to exchange them with the USB device. The bundled powermate_core.dll contains the Rust code. It cannot replace libusbK.sys or the system libusbK.dll supplied by the driver installation. Do not copy DLLs from download sites. The tested setup used Windows 11 x64, release 1.09 and libusbK 3.1.0.0.
+
 ## Before changing drivers
 
 In Device Manager open the PowerMate properties and check **Details → Hardware Ids** for `USB\VID_077D&PID_0410`. Record the current driver provider, INF and port. Disconnect other PowerMates. Keep a separate mouse available. Avoid a driver change if you cannot identify the device.
@@ -24,7 +28,7 @@ pnputil /export-driver oemNN.inf .\PowerMateBackup
 
 1. Close PowerMate apps, including tray instances. Open [Zadig](https://zadig.akeo.ie/) as administrator.
 2. Choose **Options → List All Devices**. Select the PowerMate and verify **077D 0410** again. Never select a hub, generic mouse, keyboard or another device.
-3. Use the small up/down arrows beside the **right-hand driver name** to select **libusbK**. The menu on the install button selects the installation action. Leave it on the standard driver action. Avoid WCID or filter installation.
+3. Use the tiny **▲ ▼** beside the **right-hand driver name**, just after the green arrow to select **libusbK**. The menu on the install button selects the installation action. Leave it on the standard driver action. Avoid WCID or filter installation.
 4. Replace the driver for that device. If Windows blocks installation, leave Windows security settings intact. After success, reopen PowerMate Redux. Check **Toolbox → Device & firmware** for libusbK, then try **Lighting → Steps**.
 
 ## Restore the previous binding

@@ -4,14 +4,40 @@
 
 A Windows tray app for the wired Griffin PowerMate. Turn the dial to change volume, press to mute, or give each app its own shortcuts. The blue ring can follow the system volume and pulse when muted.
 
-Tested on Windows 11 x64 with USB **077D:0410**, device release **1.09**, using libusbK. Bluetooth models are outside the scope of this build. Other USB revisions may behave differently.
+## Get started on Windows 11
 
-## Get started
+**For the dial and blue ring together, use libusbK.** Rust is built into the download. You do not need Rust, Visual Studio or a separate DLL download. Windows still needs a USB driver. These instructions cover the wired Griffin PowerMate, USB ID **077D 0410**. The Bluetooth model is unsupported.
 
-1. Read the [driver guide](docs/drivers.md) before changing anything. For full lighting control on the tested revision, use libusbK. If your PowerMate already works with libusbK, leave the driver alone.
-2. Download the Windows artifact from a successful [Actions run](https://github.com/tomhebbron/powermate-redux/actions/workflows/windows.yml) or build locally. Extract the ZIP completely. Keep **PowerMate.exe** and **powermate_core.dll** in the same folder.
-3. Close any other PowerMate utility. Launch PowerMate.exe as a normal user. Home shows the connection and the Windows output volume. The app requires .NET Framework 4.8 on x64 Windows. The build is unsigned.
-4. Minimize to keep listening. Double-click the tray icon to reopen, or right-click to pause or exit. Closing the main window exits the app.
+### 1. Download the app
+
+[**Download PowerMate Redux for Windows x64**](https://github.com/tomhebbron/powermate-redux/releases/latest/download/powermate-redux-windows-x64.zip) · [Release notes](https://github.com/tomhebbron/powermate-redux/releases/latest)
+
+Right-click the ZIP, choose **Extract All**, and keep the extracted folder somewhere permanent. Keep **PowerMate.exe** and **powermate_core.dll** together. The app is unsigned and uses .NET Framework 4.8, included with Windows 11. You can [build from source](#build-and-test) instead.
+
+### 2. Check the driver
+
+Plug in the knob and close other PowerMate utilities. If you already have libusbK, skip to step 3. Unsure? Open PowerMate.exe and check **Toolbox → Device & firmware**. Close the app before changing drivers.
+
+| You see | What to do |
+| --- | --- |
+| **libusbK** | Ready. No driver change needed. |
+| **WinUSB** | The dial works. Switch to libusbK if you want ring lighting on revision 1.09. |
+| **Mouse mode** or **USB Input Device** | Windows may move the pointer and send left clicks. Use libusbK to stop that behaviour and enable lighting. |
+
+**One-time driver setup**
+
+1. Keep a separate mouse connected. [Record the current driver and back up any third-party package](docs/drivers.md#before-changing-drivers) so you can switch back.
+2. Download [Zadig from its official site](https://zadig.akeo.ie/) and run it as administrator. Choose **Options → List All Devices**.
+3. Select the PowerMate. **Stop if USB ID is anything other than 077D 0410.** Never select your mouse, keyboard or USB hub.
+4. Find the driver name **to the right of the green arrow**. Use the tiny **▲ ▼** beside that name until it reads **libusbK**. The dropdown beside the large install button only changes the installation action. Leave it on **Install Driver**.
+5. Click **Replace Driver** or **Install Driver**. Wait for success, then close Zadig. If Windows blocks installation, leave security settings intact and see the [driver and rollback guide](docs/drivers.md).
+
+### 3. Try it
+
+Open **PowerMate.exe** normally. Turn the knob to change volume and press to mute. To test the blue ring without changing the sound, choose **Toolbox → Lighting → Steps**. For constant maximum light, return to **Home → Ring light → Steady • full brightness**.
+
+Minimize to keep listening. Double-click the tray icon to reopen, or right-click to pause or exit. Closing the main window exits the app.
+
 
 ## Make it yours
 
