@@ -4,6 +4,15 @@
 
 A Windows tray app for the wired Griffin PowerMate. Turn the dial to change volume, press to mute, or give each app its own shortcuts. The blue ring can follow the system volume and pulse when muted.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/night.png">
+  <img src="docs/day.png" alt="PowerMate Redux showing the six dial assignments and volume on Windows">
+</picture>
+
+Windows screenshots with a connected wired PowerMate · [Day](docs/day.png) · [Night](docs/night.png) · [Live USB monitor](docs/events.png)
+
+**[Download the Rust GPUI preview for Windows x64](https://github.com/tomhebbron/powermate-redux/releases/download/v0.2.0-preview.1/powermate-redux-windows-x64.zip)**. Exit the previous app first. Back up `%LOCALAPPDATA%\PowerMateExplorer\desktop.txt` before trying the preview. It reads older profiles and adds a theme field when saving. Restore your backup if reverting. The old HID pointer parking feature is absent in this preview.
+
 ## Get started on Windows 11
 
 **For the dial and blue ring together, use libusbK.** Rust is built into the download. You do not need Rust, Visual Studio or a separate DLL download. Windows still needs a USB driver. These instructions cover the wired Griffin PowerMate, USB ID **077D 0410**. The Bluetooth model is unsupported.

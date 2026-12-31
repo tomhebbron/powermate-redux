@@ -10,6 +10,12 @@ The raw HID path uses Windows mouse flags and an axis selected in the device tab
 
 The app posts USB data to the UI thread. Both input paths share the Rust state machine. The action IDs follow the six rows in Profiles. An action of -1 means no shortcut. Profiles match executable names case-insensitively.
 
+## Live monitor
+
+![Live USB event monitor in Night mode](events.png)
+
+This Windows capture shows 336 events from a connected PowerMate. The displayed 19.9 ms covers a single batch up to render start. It is neither an average nor an end-to-end latency measurement.
+
 ## Lighting
 
 The eight-byte control setup uses vendor interface request 0x41, request 1 and zero data length. Settings are encoded in wValue and wIndex. Changing the LED does not write firmware.
