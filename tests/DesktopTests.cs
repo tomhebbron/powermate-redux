@@ -102,14 +102,17 @@ partial class Explorer
                   Code(app.profiles[DefaultName][0]) == 1);
             Check(app.ProfileFor("other.exe") == DefaultName && Brightness(0) == 0 && Brightness(100) == 255 &&
                   Brightness(50) == 128);
-            app.mode.SelectedIndex = 1;
+            Check(RingValue(0, 28, false, false) == 71 && RingValue(1, 28, false, false) == 128);
+            Check(RingValue(4, 28, false, false) == 255 && RingValue(4, 0, true, false) == 255);
+            Check(RingValue(3, 28, false, false) == -1);
+            app.mode.SelectedIndex = 4;
             app.SaveDesktop();
             Check(File.Exists(app.Preferences));
             app.profiles.Remove("sample.exe");
             app.filling = true;
             app.LoadDesktop();
             app.filling = false;
-            Check(Code(app.profiles["sample.exe"][0]) == 7 && app.mode.SelectedIndex == 1);
+            Check(Code(app.profiles["sample.exe"][0]) == 7 && app.mode.SelectedIndex == 4);
             Console.WriteLine("PASS saved app profile and lighting preference");
             app.ShowView(0);
             Check(app.view == 0 && !app.manual);

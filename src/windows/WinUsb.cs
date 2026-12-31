@@ -175,12 +175,12 @@ partial class Hid
                         uint timeout = 500;
                         if (!d.ApiSetPipePolicy(d.usb, 129, 3, 4, ref timeout))
                             throw new Win32Exception();
-                        d.Info =
-                            String.Format("Griffin PowerMate   077D:0410\r\nDevice release   {0:X2}.{1:X2}  " +
-                                          "(0x{0:X2}{1:X2})\r\nDriver           {4}\r\nInput            0x81 " +
-                                          "interrupt, {2} bytes max\r\nLighting         Endpoint zero, " +
-                                          "vendor requests\r\nPath             {3}",
-                                          desc[13], desc[12], d.PacketSize, path, d.Backend);
+                        d.Info = String.Format(
+                            "Griffin PowerMate   077D:0410\r\nDevice release   {0:X2}.{1:X2}  " +
+                                "(0x{0:X2}{1:X2})\r\nDriver           {4}\r\nInput            0x81 " +
+                                "interrupt, {2} bytes max\r\nLighting         Endpoint zero, " +
+                                "vendor requests\r\nPath             {3}",
+                            desc[13], desc[12], d.PacketSize, path, d.Backend);
                         return d;
                     }
                     catch (Exception e)
@@ -240,6 +240,7 @@ partial class Hid
                 throw new ArgumentOutOfRangeException();
             return encoded;
         }
+        public int LastBrightness = -1;
         public void Set(int feature, int value, int table = 0)
         {
             uint n;
@@ -250,6 +251,8 @@ partial class Hid
                 throw new Exception("LED command " + feature + " failed (" + error +
                                     "): " + new Win32Exception(error).Message);
             }
+            if (feature == 1)
+                LastBrightness = value;
         }
         public void Dispose()
         {

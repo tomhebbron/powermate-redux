@@ -195,6 +195,11 @@ mod tests {
             pm_setup(4, pm_rate(4), 2).to_le_bytes(),
             [65, 1, 4, 2, 2, 4, 0, 0]
         );
+        assert_eq!(
+            pm_setup(1, 255, 0).to_le_bytes(),
+            [65, 1, 1, 0, 255, 0, 0, 0]
+        );
+        assert_eq!(pm_setup(1, 256, 0), 0);
         assert_eq!(pm_setup(2, 2, 0), 0);
         assert_eq!(pm_setup(1, 255, 1), 0);
         assert_eq!(pm_rate(i32::MIN), -1);

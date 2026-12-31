@@ -17,6 +17,8 @@ Tested on Windows 11 x64 with USB **077D:0410**, device release **1.09**, using 
 
 **Home** lets you pause actions, choose a ring mode and opt into starting in the tray at sign-in. Turn off sign-in startup before moving or deleting the app. Settings live under `%LOCALAPPDATA%\PowerMateExplorer`. Profiles are stored in `desktop.txt`. Startup uses the current user's Run entry named PowerMate Desktop.
 
+For a constant maximum, choose **Ring light → Steady • full brightness**. Follow volume maps 28% to 71/255. Toolbox → Full sends 255 but returning Home restores the selected mode. The last brightness sent is a command value, not a light measurement.
+
 **Profiles** → **Add app** lists running windowed apps and lets you browse for an executable. Profiles match executable filenames. A new profile copies the default bindings and then changes independently. Select Custom shortcut and press a key combination. Changes save automatically.
 
 | Gesture | Default |

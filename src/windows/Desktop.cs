@@ -231,6 +231,24 @@ partial class Explorer
     {
         return Core.pm_brightness(value);
     }
+    Label sentLevel;
+    // Persisted indices 0 through 3 also exist in earlier desktop builds.
+    static int RingValue(int selection, int volume, bool muted, bool breathe)
+    {
+        switch (selection)
+        {
+        case 0:
+            return muted ? (breathe ? 255 : 0) : Brightness(volume);
+        case 1:
+            return 128;
+        case 2:
+            return 0;
+        case 4:
+            return 255;
+        default:
+            return -1;
+        }
+    }
     void SyncRing()
     {
         if (manual || direct == null || !direct.IsK || mode.SelectedIndex == 3)
@@ -238,10 +256,9 @@ partial class Explorer
         if (mode.SelectedIndex == 0 && percent < 0)
             return;
         bool breathe = pulse.Checked && muted && mode.SelectedIndex == 0;
-        int value = mode.SelectedIndex == 2   ? 0
-                    : mode.SelectedIndex == 1 ? 128
-                    : muted                   ? (breathe ? 255 : 0)
-                                              : Brightness(percent);
+        int value = RingValue(mode.SelectedIndex, percent, muted, breathe);
+        if (value < 0)
+            return;
         string next = value + "|" + breathe;
         if (next == lastLight)
             return;
@@ -289,6 +306,9 @@ partial class Explorer
                            : ledStatus.Text.Contains("failed") ? ledStatus.Text
                                                                : "Changes save automatically.";
         SyncRing();
+        sentLevel.Text = direct == null || direct.LastBrightness < 0
+                             ? ""
+                             : "Last brightness sent    " + direct.LastBrightness + " / 255";
     }
     void StartupChanged()
     {
@@ -358,11 +378,15 @@ partial class Explorer
         ringTitle.TextAlign = ContentAlignment.MiddleCenter;
         ringTitle.ForeColor = Color.LightCyan;
         TextAt(dial, "Ring light", 28, 253, 260, 12).ForeColor = Color.White;
-        mode = Pick(dial, new[] { "Follow volume", "Steady • half brightness", "Off", "Use Toolbox settings" },
+        mode = Pick(dial,
+                    new[] { "Follow volume", "Steady • half brightness", "Off", "Use Toolbox settings",
+                            "Steady • full brightness" },
                     28, 290, 286, 0);
         pulse = new CheckBox { Text = "Pulse when muted", Left = 28,     Top = 337, Width = 288,
                                ForeColor = Color.White,   Checked = true };
         dial.Controls.Add(pulse);
+        sentLevel = TextAt(dial, "", 28, 378, 292, 10);
+        sentLevel.ForeColor = Color.LightCyan;
         Btn(dial, "Test lights in Toolbox", 28, 421, 285, delegate {
             ShowView(2);
             tools.SelectedIndex = 1;
