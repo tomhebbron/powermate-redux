@@ -461,7 +461,7 @@ impl Desktop {
                 }))
                 .child(label("Used with Follow volume")),
         );
-        if self.backend != "libusbK" {
+        if !matches!(self.backend.as_str(), "libusbK" | "Redux KMDF") {
             return col()
                 .child(top)
                 .child(card().child("Connect the PowerMate with libusbK for lighting control."));

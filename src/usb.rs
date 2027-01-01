@@ -13,6 +13,9 @@ use windows_sys::{
     Win32::{Devices::DeviceAndDriverInstallation::*, Foundation::*, Storage::FileSystem::*},
 };
 use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
+#[path = "../driver/protocol.rs"]
+mod protocol;
+use windows_sys::Win32::System::IO::DeviceIoControl;
 
 pub enum Update {
     Connected {
@@ -117,21 +120,26 @@ type Control = unsafe extern "system" fn(Ptr, u64, Ptr, u32, *mut u32, Ptr) -> i
 
 struct Device {
     file: HANDLE,
-    usb: Ptr,
-    free: Free,
-    read_pipe: ReadPipe,
-    control: Control,
-    _lib: Library,
+    driver: Option<LibraryDriver>,
     backend: &'static str,
     size: usize,
     info: String,
     layout: String,
 }
+struct LibraryDriver {
+    usb: Ptr,
+    free: Free,
+    read_pipe: ReadPipe,
+    control: Control,
+    _lib: Library,
+}
 impl Drop for Device {
     fn drop(&mut self) {
         unsafe {
-            if !self.usb.is_null() {
-                (self.free)(self.usb);
+            if let Some(d) = &self.driver {
+                if !d.usb.is_null() {
+                    (d.free)(d.usb);
+                }
             }
             CloseHandle(self.file);
         }
@@ -174,6 +182,18 @@ impl Device {
                 continue;
             };
             let service: String = dev.get_value("Service").unwrap_or_default();
+            if service.eq_ignore_ascii_case("PowerMateRedux") {
+                for path in paths(
+                    &GUID::from_u128(protocol::GUID),
+                    &format!(r"USB\VID_077D&PID_0410\{name}"),
+                ) {
+                    match Self::native(&path) {
+                        Ok(d) => return Ok(d),
+                        Err(e) => last = format!("PowerMate Redux driver: {e}"),
+                    }
+                }
+                continue;
+            }
             let k = service.eq_ignore_ascii_case("libusbK");
             if !k && !service.eq_ignore_ascii_case("WinUSB") {
                 continue;
@@ -193,6 +213,83 @@ impl Device {
             }
         }
         Err(last)
+    }
+    fn ioctl(&self, code: u32, input: &[u8], out: &mut [u8]) -> io::Result<usize> {
+        let mut n = 0;
+        let ok = unsafe {
+            DeviceIoControl(
+                self.file,
+                code,
+                if input.is_empty() {
+                    null()
+                } else {
+                    input.as_ptr().cast()
+                },
+                input.len() as u32,
+                if out.is_empty() {
+                    null_mut()
+                } else {
+                    out.as_mut_ptr().cast()
+                },
+                out.len() as u32,
+                &mut n,
+                null_mut(),
+            )
+        };
+        if ok == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        if n as usize > out.len() {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok(n as usize)
+    }
+    fn native(path: &[u16]) -> io::Result<Self> {
+        let file = unsafe {
+            CreateFileW(
+                path.as_ptr(),
+                GENERIC_READ | GENERIC_WRITE,
+                0,
+                null(),
+                OPEN_EXISTING,
+                0,
+                null_mut(),
+            )
+        };
+        if file == INVALID_HANDLE_VALUE {
+            return Err(io::Error::last_os_error());
+        }
+        let mut d = Self {
+            file,
+            driver: None,
+            backend: "Redux KMDF",
+            size: 64,
+            info: String::new(),
+            layout: String::new(),
+        };
+        let mut buf = [0; protocol::HEADER + protocol::MAX_CONFIG];
+        let n = d.ioctl(protocol::INFO, &[], &mut buf)?;
+        if n < 27
+            || buf[8..12] != [0x7d, 7, 16, 4]
+            || usize::from(u16::from_le_bytes([buf[20], buf[21]])) + 18 != n
+        {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        d.info = format!(
+            "USB 077D:0410   /   Release {:02X}.{:02X}   /   Redux KMDF   /   IN 0x81",
+            buf[13], buf[12]
+        );
+        d.layout = buf[18..n]
+            .chunks(16)
+            .map(|line| {
+                line.iter()
+                    .map(|b| format!("{b:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        Ok(d)
     }
     fn open(path: &[u16], k: bool) -> Result<Self, Box<dyn std::error::Error>> {
         let (backend, dll, prefix) = if k {
@@ -231,29 +328,32 @@ impl Device {
             }
             let mut d = Self {
                 file,
-                usb: null_mut(),
-                free,
-                read_pipe,
-                control,
-                _lib: lib,
+                driver: Some(LibraryDriver {
+                    usb: null_mut(),
+                    free,
+                    read_pipe,
+                    control,
+                    _lib: lib,
+                }),
                 backend,
                 size: 0,
                 info: String::new(),
                 layout: String::new(),
             };
-            if init(file, &mut d.usb) == 0 {
+            let api = d.driver.as_mut().unwrap();
+            if init(file, &mut api.usb) == 0 {
                 return Err(io::Error::last_os_error().into());
             }
             let mut desc = [0; 18];
             let mut n = 0;
-            if descriptor(d.usb, 1, 0, 0, desc.as_mut_ptr(), 18, &mut n) == 0
+            if descriptor(api.usb, 1, 0, 0, desc.as_mut_ptr(), 18, &mut n) == 0
                 || n != 18
                 || desc[8..12] != [0x7d, 7, 0x10, 4]
             {
                 return Err("Device identification failed".into());
             }
             let mut cfg = [0u8; 512];
-            if descriptor(d.usb, 2, 0, 0, cfg.as_mut_ptr(), 512, &mut n) == 0 || n > 512 {
+            if descriptor(api.usb, 2, 0, 0, cfg.as_mut_ptr(), 512, &mut n) == 0 || n > 512 {
                 return Err("Cannot read USB layout".into());
             }
             let mut i = 0;
@@ -271,7 +371,7 @@ impl Device {
                 return Err("Expected interrupt endpoint 81".into());
             }
             let timeout = 40u32;
-            if policy(d.usb, 129, 3, size_of::<u32>() as u32, &timeout) == 0 {
+            if policy(api.usb, 129, 3, size_of::<u32>() as u32, &timeout) == 0 {
                 return Err(io::Error::last_os_error().into());
             }
             d.info=format!("USB 077D:0410     /     Release {:02X}.{:02X}     /     {}     /     IN 0x81 · {} bytes",desc[13],desc[12],backend,d.size);
@@ -291,11 +391,15 @@ impl Device {
     }
     fn read(&self) -> io::Result<Option<Vec<u8>>> {
         let mut bytes = [0; 64];
+        let Some(api) = &self.driver else {
+            let n = self.ioctl(protocol::INPUT, &[], &mut bytes)?;
+            return Ok((n >= 3).then(|| bytes[..n].to_vec()));
+        };
         let mut n = 0;
         let start = std::time::Instant::now();
         if unsafe {
-            (self.read_pipe)(
-                self.usb,
+            (api.read_pipe)(
+                api.usb,
                 129,
                 bytes.as_mut_ptr(),
                 self.size as u32,
@@ -315,8 +419,15 @@ impl Device {
         Ok((3..=64).contains(&n).then(|| bytes[..n as usize].to_vec()))
     }
     fn command(&self, packet: u64) -> io::Result<()> {
+        let Some(api) = &self.driver else {
+            let setup = packet.to_le_bytes();
+            if !protocol::valid_setup(setup) {
+                return Err(io::ErrorKind::InvalidInput.into());
+            }
+            return self.ioctl(protocol::LED, &setup, &mut []).map(|_| ());
+        };
         let mut n = 0;
-        if unsafe { (self.control)(self.usb, packet, null_mut(), 0, &mut n, null_mut()) } == 0 {
+        if unsafe { (api.control)(api.usb, packet, null_mut(), 0, &mut n, null_mut()) } == 0 {
             return Err(io::Error::last_os_error());
         }
         Ok(())

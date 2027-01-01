@@ -1,5 +1,6 @@
 # Build products and local captures
 /target/
+/driver/target/
 /dist/
 *.exe
 *.dll

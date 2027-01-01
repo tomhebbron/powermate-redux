@@ -1,7 +1,8 @@
 name: Windows
 on:
   push:
-    branches: [main, gpui]
+    branches: [main, gpui, rust-driver]
+    paths-ignore: ['driver/*.c', 'driver/build.ps1', 'driver/*.inf', 'driver/driver.rs', 'driver/*.md', '.github/workflows/driver.yml']
   pull_request:
   workflow_dispatch:
 permissions:

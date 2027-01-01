@@ -178,7 +178,11 @@ impl Desktop {
         self.sync()
     }
     pub fn sync(&mut self) {
-        if !self.auto || self.test || self.backend != "libusbK" || self.cfg.mode == 3 {
+        if !self.auto
+            || self.test
+            || !matches!(self.backend.as_str(), "libusbK" | "Redux KMDF")
+            || self.cfg.mode == 3
+        {
             return;
         }
         let pulse = self.cfg.mode == 0 && self.muted && self.cfg.pulse;
