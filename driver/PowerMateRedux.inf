@@ -8,9 +8,9 @@ CatalogFile=PowerMateRedux.cat
 PnpLockdown=1
 
 [Manufacturer]
-%Provider%=Models,NTamd64.10.0...22000
+%Provider%=Models,NTamd64.10.0...22621
 
-[Models.NTamd64.10.0...22000]
+[Models.NTamd64.10.0...22621]
 %Device%=Install,USB\VID_077D&PID_0410
 
 [Install.NT]
