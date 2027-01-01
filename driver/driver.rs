@@ -19,6 +19,11 @@ struct Context {
     packet: u16,
 }
 
+#[cfg(test)]
+mod mock;
+#[cfg(test)]
+use mock::*;
+#[cfg(not(test))]
 extern "system" {
     fn pm_driver(driver: Handle, path: Handle) -> Status;
     fn pm_create(init: Handle) -> Status;
@@ -33,16 +38,19 @@ extern "system" {
     fn pm_fatal() -> !;
 }
 
+#[cfg(not(test))]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo) -> ! {
     unsafe { pm_fatal() }
 }
 
+#[cfg(not(test))]
 #[no_mangle]
 pub unsafe extern "system" fn DriverEntry(driver: Handle, path: Handle) -> Status {
     pm_driver(driver, path)
 }
 
+#[cfg(not(test))]
 #[no_mangle]
 pub unsafe extern "system" fn PmAdd(_: Handle, init: Handle) -> Status {
     pm_create(init)
@@ -136,6 +144,7 @@ unsafe fn transfer(
     }
 }
 
+#[cfg(not(test))]
 #[no_mangle]
 pub unsafe extern "system" fn PmIo(
     queue: Handle,

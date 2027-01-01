@@ -17,7 +17,7 @@ $km=Find-KitFile 'ntddk.h' 'km'
 $wdf=Find-KitFile 'wdf.h' '1\.33'
 $lib=Find-KitFile 'ntoskrnl.lib' 'x64'
 $kmdf=Find-KitFile 'WdfDriverEntry.lib' '1\.33'
-rustc --edition=2021 --test protocol.rs -o target\protocol-tests.exe
+rustc --edition=2021 --test driver.rs -o target\protocol-tests.exe
 if ($LASTEXITCODE) {throw 'test compile'}
 .\target\protocol-tests.exe
 if ($LASTEXITCODE) {throw 'protocol tests'}
